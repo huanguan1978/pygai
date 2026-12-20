@@ -11,8 +11,8 @@ def extMethod(ns:str, method:str) -> None | Callable:
 
     if os.path.exists(ext_file):
         spec = importlib.util.spec_from_file_location(ns, ext_file)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = importlib.util.module_from_spec(spec) # type: ignore
+        spec.loader.exec_module(module) # type: ignore
 
         if hasattr(module, method):
             return getattr(module, method)

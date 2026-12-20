@@ -140,6 +140,7 @@ tramp
 .\#*
 
 # -- my dir --
+seckey.py
 session/
 cache/
 logs/

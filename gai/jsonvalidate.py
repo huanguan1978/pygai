@@ -14,7 +14,7 @@ JsonValidateResult = NamedTuple('JsonValidateResult',
                                 )
 def jsonValidate(jsonData:object, jsonSchema:Optional[dict], isDecoded:bool = True)->JsonValidateResult:
 
-    data = None
+    data = jsonData
     if not isDecoded and isinstance(jsonData, str):
         try:
             data = json.loads(jsonData) # type: ignore
@@ -22,7 +22,7 @@ def jsonValidate(jsonData:object, jsonSchema:Optional[dict], isDecoded:bool = Tr
             print('ValueError'); print(str(err))                
             return JsonValidateResult(ok=False, message=str(err))
     
-    if data and jsonSchema:
+    if jsonSchema:
         try:
             jsonScheamValidate(instance=data, schema=jsonSchema)
         except SchemaError as err:
@@ -69,3 +69,54 @@ jsendSchemaQuacking = {
     }
 }
 
+
+jsendSchemaInteraction = {
+    "type": "object",
+    "required": ["model", "input"],
+    "properties": {
+        "model": {"type": "string"},
+        "previous_interaction_id": {"type": "string"},
+        "input": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": ["type", "content"],
+                "properties": {
+                    "type": {"type": "string", "enum": ["user_input"]},
+                    "content": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "required": ["type"],
+                            "properties": {
+                                "type": {
+                                    "type": "string",
+                                    "enum": ["text", "image", "audio", "video", "document"],
+                                },
+                            },
+                            "oneOf": [
+                                {
+                                    "properties": {
+                                        "type": {"const": "text"},
+                                        "text": {"type": "string"},
+                                    },
+                                    "required": ["text"],
+                                },
+                                {
+                                    "properties": {
+                                        "type": {"enum": ["image", "audio", "video", "document"]},
+                                        "data": {"type": "string"},
+                                        "uri": {"type": "string"},
+                                        "mimeType": {"type": "string"},
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                },
+            },
+        },
+    },
+}

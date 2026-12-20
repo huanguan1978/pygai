@@ -189,11 +189,13 @@ if __name__ == '__main__':
         os.makedirs(downloads_path)
 
     mkdocs_default_docs = os.path.join(setting.mkdocs_default_path, setting.mkdocs_default_site, 'docs')
-    from utils import init_mkdocs
+    from utils import init_mkdocs, init_seckey_module
     init_mkdocs(mkdocs_default_docs)
+    init_seckey_module()
 
     from gai import prompt as gaiPrompt
-    from gai import content as qaiContent
+    from gai import content as gaiContent
+    from gai import interaction as gaiInteraction
     from injector import injector as my_injector
 
     dbfile = setting.app_setting.get('db.dbfile')
@@ -211,19 +213,18 @@ if __name__ == '__main__':
     prompt.prompt.install(SQLitePlugin(dbfile=dbfile))
     content.content.install(SQLitePlugin(dbfile=dbfile))
     '''
-    # root.install(cors_plugin('*'))
-    '''
-    prompt.prompt.install(cors_plugin('*'))
-    content.content.install(cors_plugin('*'))
-    '''
     root.install(JwtPlugin(jwtValidation, jwtkey))
     gaiPrompt.aiPrompt.install(JwtPlugin(jwtValidation, jwtkey))
-    qaiContent.aiContent.install(JwtPlugin(jwtValidation, jwtkey))
+    gaiContent.aiContent.install(JwtPlugin(jwtValidation, jwtkey))
+    gaiInteraction.aiInteraction.install(JwtPlugin(jwtValidation, jwtkey))
 
     gaiPrompt.aiPrompt.install(InjectorPlugin(my_injector))
-    qaiContent.aiContent.install(InjectorPlugin(my_injector))
+    gaiContent.aiContent.install(InjectorPlugin(my_injector))
+    gaiInteraction.aiInteraction.install(InjectorPlugin(my_injector))
+
     root.mount('/aiprompt', gaiPrompt.aiPrompt)
-    root.mount('/aicontent', qaiContent.aiContent)
+    root.mount('/aicontent', gaiContent.aiContent)
+    root.mount('/aiinteraction', gaiInteraction.aiInteraction)
 
     from signin import signIn
     signIn.install(InjectorPlugin(my_injector))    

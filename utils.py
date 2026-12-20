@@ -1,6 +1,6 @@
 
 from io import StringIO
-import os, re, textwrap
+import os, re, textwrap, shutil
 from datetime import datetime
 from mimetypes import guess_type
 
@@ -209,3 +209,17 @@ def extract_time_from_filename(filename:str)->str:
     
     time_str = now.strftime('%Y-%m-%d %H:%M:%S')
     return time_str
+
+def init_seckey_module():
+    """
+    Check if seckey.py exists. If not, automatically copy it from seckey_example.py.
+    """
+    template_file = 'seckey_example.py'    
+    custom_file = 'seckey.py'
+    if not os.path.exists(custom_file):
+        try:
+            shutil.copy(template_file, custom_file)
+            print(f"[Info] '{custom_file}' not found. Automatically created from '{template_file}'.")
+            print(f"[Info] You can now customize your encryption logic in '{custom_file}'.")
+        except Exception as e:
+            print(f"[Error] Failed to create '{custom_file}': {e}")

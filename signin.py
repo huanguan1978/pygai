@@ -6,7 +6,7 @@ import inject
 from jsend import error
 
 from bottle import Bottle, request, response, template, redirect
-from bottlejwt import JwtPlugin
+from bottle_plugin import JwtPlugin
 from beaker.session import Session
 
 import setting

@@ -15,11 +15,8 @@ import bottle
 
 from bottle import Bottle, request, response, run, redirect
 from bottle import template, TEMPLATE_PATH, static_file, install
-from bottle_sqlite import SQLitePlugin
-from bottlejwt import JwtPlugin
-# from bottle_cors_plugin import cors_plugin
+from bottle_plugin import SQLitePlugin, JwtPlugin, InjectorPlugin
 
-from bottle_injector import InjectorPlugin
 import setting
 bottle.BaseRequest.MEMFILE_MAX = setting.wsgi_request_maxsize  # type: ignore
 

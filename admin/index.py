@@ -2,11 +2,13 @@
 # -*- coding:utf-8 -*-
 
 import sqlite3, logging, json, mimetypes, os.path
+from datetime import datetime
 
 from bottle import Bottle, request, response, template, redirect
 from beaker.session import Session
 
 import inject
+import py_dbtable_helper as table
 
 from gai.publish import publish
 from setting import totalPages, uploads_path, urlOfPart, uploads_urlpart, page_size
@@ -30,8 +32,8 @@ def index():
 def topic_list(injector:inject.Injector):
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
-    sql = 'SELECT * FROM gaiTopic ORDER BY id DESC'
-    cu = db.execute(sql)
+    sql, params = table.select('gaiTopic', order={'id': 'DESC'})
+    cu = db.execute(sql, params)
     rows = cu.fetchall()
     cu.close()
 
@@ -51,28 +53,29 @@ def topic_edit(injector:inject.Injector):
 
     if request.method.upper() in ('HEAD', 'GET', 'OPTIONS') :
         if id_:
-            sql = 'SELECT * FROM gaiTopic WHERE id=?'
-            cu = db.execute(sql, [id_])
+            sql, query_params = table.select('gaiTopic', where={'id': ('=', id_)})
+            cu = db.execute(sql, query_params)
             one = cu.fetchone()
             cu.close()
             if one:
                 row = one
 
-        return template('admin/topic_edit.htm', pageTitle=pageTitle, topic=row)
+        return template(tplfile, pageTitle=pageTitle, topic=row)
 
     if request.method.upper() in ('POST', 'PUT'):
         row['name'] = params.get('name', '')
         row['memo'] = params.get('memo', '')
 
+        data = {'name': row['name'], 'memo': row['memo']}
         if int(id_) == 0:
-            sql = 'INSERT INTO gaiTopic(name, memo) VALUES(?,?)'
-            cu = db.execute(sql, [row['name'], row['memo']])
+            sql, insert_params = table.insert('gaiTopic', data)
+            cu = db.execute(sql, insert_params)
             id_ = cu.lastrowid
             cu.close()
             alert['success'] = ['created topic: ' + str(id_)]
         else:
-            sql = 'UPDATE gaiTopic SET name=?, memo=? WHERE id=?'
-            cu = db.execute(sql, [row['name'], row['memo'], id_])
+            sql, update_params = table.update('gaiTopic', data, where={'id': ('=', id_)})
+            cu = db.execute(sql, update_params)
             cu.close()
             alert['success'] = ['updated topic: ' + str(id_)]
 
@@ -83,8 +86,8 @@ def topic_edit(injector:inject.Injector):
 def instruct_list(injector:inject.Injector):
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
-    sql = 'SELECT * FROM gaiInstruction ORDER BY id DESC'
-    cu = db.execute(sql)
+    sql, params = table.select('gaiInstruction', order={'id': 'DESC'})
+    cu = db.execute(sql, params)
     rows = cu.fetchall()
     cu.close()
 
@@ -104,8 +107,8 @@ def instruct_edit(injector:inject.Injector):
 
     if request.method.upper() in ('HEAD', 'GET', 'OPTIONS'):
         if id_:
-            sql = 'SELECT * FROM gaiInstruction WHERE id=?'
-            cu = db.execute(sql, [id_])
+            sql, query_params = table.select('gaiInstruction', where={'id': ('=', id_)})
+            cu = db.execute(sql, query_params)
             one = cu.fetchone()
             cu.close()
             if one:
@@ -119,15 +122,16 @@ def instruct_edit(injector:inject.Injector):
         row['config'] = params.get('config', '')
         row['memo'] = params.get('memo', '')
 
+        data = {'name': row['name'], 'text': row['text'], 'config': row['config'], 'memo': row['memo']}
         if int(id_) == 0:
-            sql = 'INSERT INTO gaiInstruction(name, text, config, memo) VALUES(?,?,?,?)'
-            cu = db.execute(sql, [row['name'], row['text'], row['config'], row['memo']])
+            sql, insert_params = table.insert('gaiInstruction', data)
+            cu = db.execute(sql, insert_params)
             id_ = cu.lastrowid
             cu.close()
             alert['success'] = ['created instruction: ' + str(id_)]
         else:
-            sql = 'UPDATE gaiInstruction SET name=?, text=?, config=?, memo=? WHERE id=?'
-            cu = db.execute(sql, [row['name'], row['text'], row['config'], row['memo'], id_])
+            sql, update_params = table.update('gaiInstruction', data, where={'id': ('=', id_)})
+            cu = db.execute(sql, update_params)
             cu.close()
             alert['success'] = ['updated instruction: ' + str(id_)]
 
@@ -138,8 +142,8 @@ def instruct_edit(injector:inject.Injector):
 def directory_list(injector:inject.Injector):
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
-    sql = 'SELECT * FROM gaiDirectory ORDER BY id DESC'
-    cu = db.execute(sql)
+    sql, params = table.select('gaiDirectory', order={'id': 'DESC'})
+    cu = db.execute(sql, params)
     rows = cu.fetchall()
     cu.close()
 
@@ -161,8 +165,8 @@ def directory_edit(injector:inject.Injector):
 
     if request.method.upper() in ('HEAD', 'GET', 'OPTIONS'):
         if id_:
-            sql = 'SELECT * FROM gaiDirectory WHERE id=?'
-            cu = db.execute(sql, [id_])
+            sql, query_params = table.select('gaiDirectory', where={'id': ('=', id_)})
+            cu = db.execute(sql, query_params)
             one = cu.fetchone()
             cu.close()
             if one:
@@ -185,15 +189,16 @@ def directory_edit(injector:inject.Injector):
             valid = True
 
         if valid:
+            data = {'name': row['name'], 'path': row['path'], 'tmpl': row['tmpl']}
             if int(id_) == 0:
-                sql = 'INSERT INTO gaiDirectory(name, path, tmpl) VALUES(?,?,?)'
-                cu = db.execute(sql, [row['name'], row['path'], row['tmpl']])
+                sql, insert_params = table.insert('gaiDirectory', data)
+                cu = db.execute(sql, insert_params)
                 id_ = cu.lastrowid
                 cu.close()
                 alert['success'] = ['created directory: ' + str(id_)]
             else:
-                sql = 'UPDATE gaiDirectory SET name=?, path=?, tmpl=? WHERE id=?'
-                cu = db.execute(sql, [row['name'], row['path'], row['tmpl'], id_])
+                sql, update_params = table.update('gaiDirectory', data, where={'id': ('=', id_)})
+                cu = db.execute(sql, update_params)
                 cu.close()
                 alert['success'] = ['updated directory: ' + str(id_)]
         else:
@@ -206,8 +211,8 @@ def directory_edit(injector:inject.Injector):
 def config_list(injector:inject.Injector):
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
-    sql = 'SELECT * FROM gaiConfig ORDER BY id DESC'
-    cu = db.execute(sql)
+    sql, params = table.select('gaiConfig', order={'id': 'DESC'})
+    cu = db.execute(sql, params)
     rows = cu.fetchall()
     cu.close()
 
@@ -229,8 +234,8 @@ def config_edit(injector:inject.Injector):
 
     if request.method.upper() in ('HEAD', 'GET', 'OPTIONS'):
         if id_:
-            sql = 'SELECT * FROM gaiConfig WHERE id=?'
-            cu = db.execute(sql, [id_])
+            sql, query_params = table.select('gaiConfig', where={'id': ('=', id_)})
+            cu = db.execute(sql, query_params)
             one = cu.fetchone()
             cu.close()
             if one:
@@ -242,15 +247,16 @@ def config_edit(injector:inject.Injector):
         row['name'] = params.get('name', '')
         row['text'] = params.get('text', '')
 
+        data = {'type': row['type'], 'name': row['name'], 'text': row['text']}
         if int(id_) == 0:
-            sql = 'INSERT INTO gaiConfig(type, name, text) VALUES(?,?)'
-            cu = db.execute(sql, [row['type'], row['name'], row['text']])
+            sql, insert_params = table.insert('gaiConfig', data)
+            cu = db.execute(sql, insert_params)
             id_ = cu.lastrowid
             cu.close()
             alert['success'] = ['created config: ' + str(id_)]
         else:
-            sql = 'UPDATE gaiConfig SET type=?, name=?, text=? WHERE id=?'
-            cu = db.execute(sql, [row['type'], row['name'], row['text'], id_])
+            sql, update_params = table.update('gaiConfig', data, where={'id': ('=', id_)})
+            cu = db.execute(sql, update_params)
             cu.close()
             alert['success'] = ['updated config: ' + str(id_)]
 
@@ -267,24 +273,25 @@ def prompt_list(injector:inject.Injector):
     type = params.get('type', '') # search type
     keyword = params.keyword # type: ignore # search keyword
     logger.debug(f'page: {page}, type: {type}, keyword: {keyword}')
-    where = ''
+
+    where_cond = {}
     if type and keyword:
-        where = f' WHERE {type} LIKE ?'
-    parameters = [f'%{keyword}%'] if where else []
+        where_cond[type] = ('LIKE', f'%{keyword}%')
 
     totalRecords = 0
     pages:int = 0
-    sql = f'SELECT count(*) AS total FROM gaiPrompt {where}'
-    logger.debug(sql)
-    cu = db.execute(sql, parameters)
+    sql, query_params = table.select('gaiPrompt', cols=['count(*) AS total'], where=where_cond if where_cond else None)
+    logger.debug(f'{sql}, params: {query_params}')
+    cu = db.execute(sql, query_params)
     row = cu.fetchone()
-    totalRecords = row['total']
+    totalRecords = row['total'] if row else 0
     if totalRecords > 0:
         pages = totalPages(totalRecords, page_size)
 
-    sql = f'SELECT * FROM gaiPrompt {where} ORDER BY id DESC LIMIT {page_size} OFFSET {(page-1)*page_size}'
-    logger.debug(sql)
-    cu = db.execute(sql, parameters)
+    offset = (page - 1) * page_size
+    sql, query_params = table.select('gaiPrompt', where=where_cond if where_cond else None, order={'id': 'DESC'}, limit=(offset, page_size))
+    logger.debug(f'{sql}, params: {query_params}')
+    cu = db.execute(sql, query_params)
     rows = cu.fetchall()
     cu.close()
 
@@ -312,8 +319,8 @@ def prompt_edit(injector:inject.Injector):
 
     if request.method.upper() in ('HEAD', 'GET', 'OPTIONS'):
         if id_:
-            sql = 'SELECT * FROM gaiPrompt WHERE id=?'
-            cu = db.execute(sql, [id_])
+            sql, query_params = table.select('gaiPrompt', where={'id': ('=', id_)})
+            cu = db.execute(sql, query_params)
             one = cu.fetchone()
             cu.close()
             if one:
@@ -325,60 +332,124 @@ def prompt_edit(injector:inject.Injector):
             row[key] = params.get(key, '')
         logger.debug(f'save row: {row}')
 
+        prompt_data = {
+            'enabled': int(row['enabled']) if str(row['enabled']).isdigit() else 1,
+            'isShowInContent': int(row['isShowInContent']) if str(row['isShowInContent']).isdigit() else 0,
+            'quota': int(row['quota']) if str(row['quota']).isdigit() else 10,
+            'intervalId': int(row['intervalId']) if str(row['intervalId']).isdigit() else None,
+            'topicId': int(row['topicId']) if str(row['topicId']).isdigit() else None,
+            'configId': int(row['configId']) if str(row['configId']).isdigit() else None,
+            'instId': int(row['instId']) if str(row['instId']).isdigit() else None,
+            'dirId': int(row['dirId']) if str(row['dirId']).isdigit() else None,
+            'type': row['type'],
+            'text': row['text'],
+            'memo': row['memo']
+        }
+
+        # Sync redundant fields
+        if prompt_data['intervalId']:
+            sql, p = table.select('gaiInterval', where={'id': ('=', prompt_data['intervalId'])})
+            cu = db.execute(sql, p)
+            it = cu.fetchone()
+            cu.close()
+            if it:
+                prompt_data['intervalExpr'] = it['expr']
+                prompt_data['intervalName'] = it['name']
+                cu = db.execute("SELECT datetime('now', ?) AS schedTime", [it['expr']])
+                sched_row = cu.fetchone()
+                cu.close()
+                prompt_data['schedTime'] = sched_row['schedTime'] if sched_row else None
+            else:
+                prompt_data['intervalExpr'] = None
+                prompt_data['intervalName'] = None
+        else:
+            prompt_data['intervalId'] = 0
+            prompt_data['intervalExpr'] = None
+            prompt_data['intervalName'] = None
+
+        if prompt_data['topicId']:
+            sql, p = table.select('gaiTopic', where={'id': ('=', prompt_data['topicId'])})
+            cu = db.execute(sql, p)
+            tp = cu.fetchone()
+            cu.close()
+            prompt_data['topicName'] = tp['name'] if tp else None
+        else:
+            prompt_data['topicId'] = 0
+            prompt_data['topicName'] = None
+
+        if prompt_data['configId']:
+            sql, p = table.select('gaiConfig', where={'id': ('=', prompt_data['configId'])})
+            cu = db.execute(sql, p)
+            cfg = cu.fetchone()
+            cu.close()
+            if cfg:
+                prompt_data['configName'] = cfg['name']
+                prompt_data['configText'] = cfg['text']
+            else:
+                prompt_data['configName'] = None
+                prompt_data['configText'] = None
+        else:
+            prompt_data['configId'] = None
+            prompt_data['configName'] = None
+            prompt_data['configText'] = None
+
+        if prompt_data['instId']:
+            sql, p = table.select('gaiInstruction', where={'id': ('=', prompt_data['instId'])})
+            cu = db.execute(sql, p)
+            ins = cu.fetchone()
+            cu.close()
+            if ins:
+                prompt_data['instName'] = ins['name']
+                prompt_data['instText'] = ins['text']
+                prompt_data['instConfig'] = ins['config']
+            else:
+                prompt_data['instName'] = None
+                prompt_data['instText'] = None
+                prompt_data['instConfig'] = None
+        else:
+            prompt_data['instId'] = None
+            prompt_data['instName'] = None
+            prompt_data['instText'] = None
+            prompt_data['instConfig'] = None
+
+        if prompt_data['dirId']:
+            sql, p = table.select('gaiDirectory', where={'id': ('=', prompt_data['dirId'])})
+            cu = db.execute(sql, p)
+            d = cu.fetchone()
+            cu.close()
+            if d:
+                prompt_data['dirName'] = d['name']
+                prompt_data['dirPath'] = d['path']
+                prompt_data['dirTmpl'] = d['tmpl']
+            else:
+                prompt_data['dirName'] = None
+                prompt_data['dirPath'] = None
+                prompt_data['dirTmpl'] = None
+        else:
+            prompt_data['dirId'] = None
+            prompt_data['dirName'] = None
+            prompt_data['dirPath'] = None
+            prompt_data['dirTmpl'] = None
+
         if id_ == 0:
-            sql = 'INSERT INTO gaiPrompt(enabled, isShowInContent, quota, intervalId, topicId, configId, instId, dirId, type, text, memo) VALUES(?,?,?,?, ?,?,?,?, ?,?,?)'
-            cu = db.execute(sql, [row['enabled'], row['isShowInContent'], row['quota'], row['intervalId'], row['topicId'], row['configId'], row['instId'], row['dirId'], row['type'], row['text'], row['memo']])
+            sql, insert_params = table.insert('gaiPrompt', prompt_data)
+            cu = db.execute(sql, insert_params)
             id_ = cu.lastrowid
             cu.close()
             alert['success'] = ['created prompt: ' + str(id_)]
         else:
-            sql = 'UPDATE gaiPrompt SET enabled=?, isShowInContent=?, quota=?, intervalId=?, topicId=?, configId=?, instId=?, dirId=?, type=?, text=?, memo=? WHERE id=?'
-            cu = db.execute(sql, [row['enabled'], row['isShowInContent'], row['quota'], row['intervalId'], row['topicId'], row['configId'], row['instId'], row['dirId'], row['type'], row['text'], row['memo'], id_])
+            sql, update_params = table.update('gaiPrompt', prompt_data, where={'id': ('=', id_)})
+            cu = db.execute(sql, update_params)
             cu.close()
             alert['success'] = ['updated prompt: ' + str(id_)]
-
-        sql = 'UPDATE gaiPrompt SET intervalId = 0, intervalName = NULL WHERE id=?'
-        if row['intervalId'] != '':
-            row['intervalId'] = int(row['intervalId'])
-            sql = "UPDATE gaiPrompt AS p SET schedTime = DATETIME('now', t.expr), intervalExpr = t.expr, intervalName = t.name FROM gaiInterval AS t WHERE p.id = ? AND p.intervalId = t.id"
-        cu = db.execute(sql, [id_])
-        cu.close()
-
-        sql = 'UPDATE gaiPrompt SET topicId = 0, topicName = NULL WHERE id=?'
-        if row['topicId'] != '':
-            row['topicId'] = int(row['topicId'])
-            sql = 'UPDATE gaiPrompt AS p SET topicName = t.name FROM gaiTopic AS t WHERE p.id = ? AND p.topicId = t.id'
-        cu = db.execute(sql, [id_])
-        cu.close()
-
-        sql = 'UPDATE gaiPrompt SET configId = NULL, configName = NULL WHERE id=?'
-        if row['configId'] != '':
-            row['configId'] = int(row['configId'])
-            sql = 'UPDATE gaiPrompt AS p SET configName = c.name, configText = c.text FROM gaiConfig AS c WHERE p.id = ? AND p.configId = c.id'
-        cu = db.execute(sql, [id_])
-        cu.close()
-
-        sql = 'UPDATE gaiPrompt SET instId = NULL, instName = NULL, instText = NULL WHERE id=?'
-        if row['instId'] != '':
-            row['instId'] = int(row['instId'])
-            sql = 'UPDATE gaiPrompt AS p SET instName = i.name, instText = i.text FROM gaiInstruction AS i WHERE  p.id = ? AND p.instId = i.id'
-        cu = db.execute(sql, [id_])
-        cu.close()
-
-        sql = 'UPDATE gaiPrompt SET dirId = NULL, dirName = NULL, dirPath = NULL, dirTmpl = NULL WHERE id=?'
-        if row['dirId'] != '':
-            row['dirId'] = int(row['dirId'])
-            sql = 'UPDATE gaiPrompt AS p SET dirName = d.name, dirPath = d.path, dirTmpl = d.Tmpl FROM gaiDirectory AS d WHERE  p.id = ? AND p.dirId = d.id'
-        cu = db.execute(sql, [id_])
-        cu.close()
 
         # TODO: files
         return template(tplfile, pageTitle=pageTitle, prompt=row, alert=alert, intervals=intervals, topics=topics, configs=configs, instructions=instructions, paths=paths)
 
 def _option(db:sqlite3.Connection, tableName:str) ->dict:
     option = {}
-    sql = 'SELECT id, name FROM ' + tableName + ' ORDER BY name'
-    cu = db.execute(sql)
+    sql, params = table.select(tableName, cols=['id', 'name'], order={'name': 'ASC'})
+    cu = db.execute(sql, params)
     rows = cu.fetchall()
     cu.close()
     for row in rows:
@@ -406,8 +477,8 @@ def prompt_files(injector:inject.Injector, id:int):
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
 
-    sql = 'SELECT files FROM gaiPrompt WHERE id=?'
-    cu = db.execute(sql, [id_])
+    sql, params = table.select('gaiPrompt', cols=['files'], where={'id': ('=', id_)})
+    cu = db.execute(sql, params)
     row = cu.fetchone()
     cu.close()
 
@@ -424,8 +495,8 @@ def prompt_files(injector:inject.Injector, id:int):
 
             del files[int(index)]
             jsonfiles = json.dumps(files, ensure_ascii=False)
-            sql = 'UPDATE gaiPrompt SET files=? WHERE id=?'
-            cu = db.execute(sql, [jsonfiles, id_])
+            sql, update_params = table.update('gaiPrompt', {'files': jsonfiles}, where={'id': ('=', id_)})
+            cu = db.execute(sql, update_params)
             cu.close()
 
             localfile = os.path.join(uploads_path, filename)
@@ -455,8 +526,8 @@ def prompt_files(injector:inject.Injector, id:int):
 
                 files.append(filename)
                 jsonfiles = json.dumps(files, ensure_ascii=False) # ensure_ascii=False, not escape unicode, eg. chinese
-                sql = 'UPDATE gaiPrompt SET files=? WHERE id=?'
-                cu = db.execute(sql, [jsonfiles, id_])
+                sql, update_params = table.update('gaiPrompt', {'files': jsonfiles}, where={'id': ('=', id_)})
+                cu = db.execute(sql, update_params)
                 cu.close()
                 alert['success'] = ['uploaded file: ' + filename]
             else:
@@ -479,26 +550,26 @@ def content_list(injector:inject.Injector):
     dirId = int(params.get('dirId', '0')) # search directory
     logger.debug(f'page: {page}, topicId: {topicId}, dirId: {dirId}')
 
-    where = 'WHERE'
+    where_cond = {}
     if topicId > 0:
-        where += f' topicId={topicId} AND '
+        where_cond['topicId'] = ('=', topicId)
     if dirId > 0:
-        where += f' dirId={dirId} AND '
-    where += ' 1=1 '
+        where_cond['dirId'] = ('=', dirId)
 
     totalRecords = 0
     pages:int = 0
-    sql = f'SELECT count(*) AS total FROM gaiContentWithPrompt {where}'
-    logger.debug(sql)
-    cu = db.execute(sql )
+    sql, query_params = table.select('gaiContentWithPrompt', cols=['count(*) AS total'], where=where_cond if where_cond else None)
+    logger.debug(f'{sql}, params: {query_params}')
+    cu = db.execute(sql, query_params)
     row = cu.fetchone()
-    totalRecords = row['total']
+    totalRecords = row['total'] if row else 0
     if totalRecords > 0:
         pages = totalPages(totalRecords, page_size)
 
-    sql = f'SELECT * FROM gaiContentWithPrompt {where} ORDER BY id DESC LIMIT {page_size} OFFSET {(page-1)*page_size}'
-    logger.debug(sql)
-    cu = db.execute(sql)
+    offset = (page - 1) * page_size
+    sql, query_params = table.select('gaiContentWithPrompt', where=where_cond if where_cond else None, order={'id': 'DESC'}, limit=(offset, page_size))
+    logger.debug(f'{sql}, params: {query_params}')
+    cu = db.execute(sql, query_params)
     rows = cu.fetchall()
     cu.close()
 
@@ -512,9 +583,6 @@ def content_list(injector:inject.Injector):
 
 @admin.route('/content/view/<id:int>', method=['HEAD', 'GET', 'POST', 'PUT', 'OPTIONS']) # type: ignore
 def content_view(injector:inject.Injector, id:int):
-    db = injector.get_instance(sqlite3.Connection) # type: ignore
-    logger = injector.get_instance(logging.Logger) # type: ignore
-
     params:dict = request.params # type: ignore
     id_ = id
 
@@ -527,8 +595,8 @@ def content_view(injector:inject.Injector, id:int):
 
     one = None
     if id_:
-        sql = f'SELECT * FROM gaiContentWithPrompt WHERE id={id_}'
-        cu = db.execute(sql)
+        sql, query_params = table.select('gaiContentWithPrompt', where={'id': ('=', id_)})
+        cu = db.execute(sql, query_params)
         one = cu.fetchone()
         cu.close()
 
@@ -556,16 +624,17 @@ def content_delete(injector:inject.Injector, id:int):
     cursor = db.cursor()
     try:
         cursor.execute('BEGIN TRANSACTION')
-        sql2 = f'DELETE FROM gaiPublishAttachment WHERE contentId={id_}'        
-        sql1 = f'DELETE FROM gaiPublish WHERE contentId={id_}'
-        sql3 = f'DELETE FROM gaiContent WHERE id={id_}'
-        cursor.execute(sql1)
-        cursor.execute(sql2)
-        cursor.execute(sql3)
+        sql1, p1 = table.delete('gaiPublishAttachment', where={'contentId': ('=', id_)})
+        sql2, p2 = table.delete('gaiPublish', where={'contentId': ('=', id_)})
+        sql3, p3 = table.delete('gaiContent', where={'id': ('=', id_)})
+        cursor.execute(sql1, p1)
+        cursor.execute(sql2, p2)
+        cursor.execute(sql3, p3)
         cursor.execute('END TRANSACTION')
         db.commit()
-        deleted = False
+        deleted = True
     except Exception as e:
+        logger.error(f'content_delete error: {e}')
         db.rollback()
     finally:
         cursor.close()

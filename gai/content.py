@@ -1,9 +1,11 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
 
-import os.path, urllib.request
+import os.path, urllib.request, json
+from datetime import datetime
 import sqlite3, logging
 import inject
+import py_dbtable_helper as table
 from ext import extMethod
 from jsend import success, error
 
@@ -76,30 +78,66 @@ def contentHandler(text:str, writetofile:bool=False, inputData:dict={}) -> int:
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
 
-    promptId = inputData.get('promptId') if inputData.get('promptId', '').isdigit() else None
+    promptIdValue = str(inputData.get('promptId', ''))
+    promptId = int(promptIdValue) if promptIdValue.isdigit() else None
     uploads = inputData['files'] if 'files' in inputData  else []
     downloads = []
     if uploads:
         downloads = _download(uploads, setting.downloads_path, logger)
 
-    sql = 'INSERT INTO gaiContent(promptId, text, histCronId, histId, histPromptId) VALUES(?,?,?,?,?)'
-    values = [promptId, text, inputData.get('cronId'), inputData.get('histId'), inputData.get('promptId'),]
-    cu = db.execute(sql, values)
+    content_data = {
+        'promptId': promptId,
+        'text': text,
+        'histCronId': inputData.get('cronId'),
+        'histId': inputData.get('histId'),
+        'histPromptId': inputData.get('promptId'),
+    }
+    sql, insert_params = table.insert('gaiContent', content_data)
+    cu = db.execute(sql, insert_params)
     contentId  = cu.lastrowid if cu.lastrowid else 0
+    cu.close()
     logger.debug(f'input, lastrowid:{contentId}, inputData:{inputData}, downloads:{downloads}')
+
     if downloads:
-        files = ','.join(downloads)
-        sql = 'UPDATE gaiContent SET files=json_array(?) WHERE id=?'
-        db.execute(sql, [files, contentId,])
+        json_downloads = json.dumps(downloads, ensure_ascii=False)
+        sql, update_params = table.update('gaiContent', {'files': json_downloads}, where={'id': ('=', contentId)})
+        cu = db.execute(sql, update_params)
+        cu.close()
 
     if promptId:
-        sql = f"UPDATE gaiPrompt SET quota=quota-1, enabled=quota>0, schedTime = DATETIME('now', intervalExpr), lastContentTime = datetime('now', 'localtime'), lastContentId = {contentId}  WHERE id = {promptId}"
-        db.execute(sql)
+        sql, query_params = table.select('gaiPrompt', cols=['quota', 'intervalExpr'], where={'id': ('=', promptId)})
+        cu = db.execute(sql, query_params)
+        prompt_row = cu.fetchone()
+        cu.close()
+
+        if prompt_row:
+            new_quota = max(0, (prompt_row['quota'] or 0) - 1)
+            enabled = 1 if new_quota > 0 else 0
+            now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
+            prompt_update_data = {
+                'quota': new_quota,
+                'enabled': enabled,
+                'lastContentId': contentId,
+                'lastContentTime': now_str
+            }
+            if prompt_row['intervalExpr']:
+                cu = db.execute("SELECT datetime('now', ?) AS schedTime", [prompt_row['intervalExpr']])
+                row_sched = cu.fetchone()
+                cu.close()
+                if row_sched and row_sched['schedTime']:
+                    prompt_update_data['schedTime'] = row_sched['schedTime']
+
+            sql, update_params = table.update('gaiPrompt', prompt_update_data, where={'id': ('=', promptId)})
+            cu = db.execute(sql, update_params)
+            cu.close()
 
     if contentId and writetofile:
         publishId = publish(contentId)
         if publishId:
-            sql = f"UPDATE gaiContent SET publishTime = datetime('now', 'localtime'), publishId = {publishId}  WHERE id = {contentId}"
-            db.execute(sql)
+            now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            sql, update_params = table.update('gaiContent', {'publishTime': now_str, 'publishId': publishId}, where={'id': ('=', contentId)})
+            cu = db.execute(sql, update_params)
+            cu.close()
 
     return contentId

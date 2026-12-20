@@ -2,9 +2,11 @@
 # -*- coding:utf-8 -*-
 
 import sqlite3, logging, json
+from datetime import datetime
 from bottle import Bottle, response, request
 from bottle import urljoin  # type: ignore
 import inject
+import py_dbtable_helper as table
 from jsend import success
 from setting import urlOfPart, uploads_urlpart
 from injector import injector
@@ -69,9 +71,27 @@ def resetHandler() -> bool:
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
 
-    sql = f"UPDATE gaiPrompt SET schedTime = DATETIME('now', t.expr), lastContentId = NULL AND lastContentTime = NULL WHERE enabled=1"
-    db.execute(sql)
-    
+    sql, params = table.select('gaiPrompt', cols=['id', 'intervalExpr'], where={'enabled': ('=', 1)})
+    cu = db.execute(sql, params)
+    prompts = cu.fetchall()
+    cu.close()
+
+    for p in prompts:
+        update_data = {
+            'lastContentId': None,
+            'lastContentTime': None
+        }
+        if p['intervalExpr']:
+            cu = db.execute("SELECT datetime('now', ?) AS schedTime", [p['intervalExpr']])
+            row_sched = cu.fetchone()
+            cu.close()
+            if row_sched and row_sched['schedTime']:
+                update_data['schedTime'] = row_sched['schedTime']
+
+        sql_up, update_params = table.update('gaiPrompt', update_data, where={'id': ('=', p['id'])})
+        cu = db.execute(sql_up, update_params)
+        cu.close()
+
     return True
 
 def promptHandler(promptId:int=0, intervalId:int=0, topicId:int=0, dirId:int=0) -> None|dict:
@@ -79,19 +99,27 @@ def promptHandler(promptId:int=0, intervalId:int=0, topicId:int=0, dirId:int=0) 
     db = injector.get_instance(sqlite3.Connection) # type: ignore
     logger = injector.get_instance(logging.Logger) # type: ignore
 
-    sql = 'SELECT * FROM gaiPrompt WHERE enabled=1'
+    now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    where_cond = {
+        'enabled': ('=', 1),
+        'schedTime': ('<', now_str)
+    }
     if promptId:
-        sql += f' AND id={promptId}'
+        where_cond['id'] = ('=', promptId)
     if intervalId:
-        sql += f' AND intervalId={intervalId}'
+        where_cond['intervalId'] = ('=', intervalId)
     if topicId:
-        sql += f' AND topicId={topicId}'
+        where_cond['topicId'] = ('=', topicId)
     if dirId:
-        sql += f' AND dirId={dirId}'
+        where_cond['dirId'] = ('=', dirId)
 
-    sql += " AND schedTime < datetime('now', 'localtime')"    
-    sql += " ORDER BY CASE type WHEN 'genimg' THEN 0 WHEN 'gentxt' THEN 1 END, id DESC LIMIT 1"
-    cu = db.execute(sql)
+    sql, params = table.select(
+        'gaiPrompt',
+        where=where_cond,
+        order={"CASE type WHEN 'genimg' THEN 0 WHEN 'gentxt' THEN 1 END": "ASC", "id": "DESC"},
+        limit=1
+    )
+    cu = db.execute(sql, params)
     row = cu.fetchone()
     cu.close()
 

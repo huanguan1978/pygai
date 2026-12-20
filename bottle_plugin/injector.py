@@ -53,7 +53,7 @@ class InjectorPlugin(object):
         # fix: AttributeError: module 'inspect' has no attribute 'getargspec'.
         cbargs = []
         if hasattr(inspect, 'getargspec'):
-            argspec = inspect.getargspec(_callback)
+            argspec = inspect.getargspec(_callback) # type: ignore
             cbargs = argspec.args
 
         if hasattr(inspect, 'getfullargspec'):

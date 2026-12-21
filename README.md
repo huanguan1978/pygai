@@ -1,6 +1,30 @@
 # PyGai: Gai v1.3.0 Integrations and Server APIs
 
-[Chinese](README_zh.md)
+[English](README.md) | [Chinese](README_zh.md)
+
+<p>
+  <strong>Windows</strong><br>
+  <a href="https://apps.microsoft.com/detail/9p8db38bt66d"><img src="https://img.shields.io/badge/Microsoft-Store-0078D4?style=for-the-badge&logo=microsoft&logoColor=white" alt="Microsoft Store"></a>
+</p>
+<p>
+  <strong>macOS</strong><br>
+  <a href="https://gai.macupdate.com"><img src="https://img.shields.io/badge/macOS-MacUpdate-000000?style=for-the-badge&logo=apple&logoColor=white" alt="MacUpdate"></a>
+</p>
+<p>
+  <strong>Linux</strong><br>
+  <a href="https://flathub.org/apps/com.iche2.gai"><img src="https://img.shields.io/badge/Linux-Flathub-4A86CF?style=for-the-badge&logo=flathub&logoColor=white" alt="Flathub"></a>
+  <a href="https://snapcraft.io/gai-tools"><img src="https://img.shields.io/badge/Linux-Snap%20Store-82BEA0?style=for-the-badge&logo=snapcraft&logoColor=white" alt="Snap Store"></a>
+</p>
+<p>
+  <strong>Android</strong><br>
+  <a href="https://gai.en.uptodown.com/android"><img src="https://img.shields.io/badge/Android-Uptodown-EE4D2D?style=for-the-badge&logo=android&logoColor=white" alt="Uptodown"></a>
+</p>
+<p>
+  <strong>More download options</strong><br>
+  <a href="https://github.com/huanguan1978/pygai/releases"><img src="https://img.shields.io/badge/GitHub-Releases-24292e?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases"></a>
+  <a href="https://huanguan1978.itch.io/gai"><img src="https://img.shields.io/badge/itch.io-Download-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white" alt="itch.io"></a>
+  <a href="https://github-store.org/app?repo=huanguan1978/pygai"><img src="https://img.shields.io/badge/Komi-Store-ff4757?style=for-the-badge&logo=github&logoColor=white" alt="Komi Store"></a>
+</p>
 
 PyGai is the Python server-side companion project for Gai. With Gai v1.3.0's new interaction and tool workflows, PyGai has been updated as well.
 

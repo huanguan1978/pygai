@@ -17,6 +17,7 @@
 </p>
 <p>
   <strong>Android</strong><br>
+  <a href="https://rookieenough.github.io/Orion-Data/app/?id=gai"><img src="https://img.shields.io/badge/Orion-Store-4B9CD3?style=for-the-badge&logo=android&logoColor=white" alt="Orion Store"></a>
   <a href="https://gai.en.uptodown.com/android"><img src="https://img.shields.io/badge/Android-Uptodown-EE4D2D?style=for-the-badge&logo=android&logoColor=white" alt="Uptodown"></a>
 </p>
 <p>
